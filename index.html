@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>قائمة الأسعار</title>
+<meta name="theme-color" content="#0f5c4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f1ec;--card:#fff;--tx:#1d2a26;--mut:#6c7773;--bd:#e3e0d8;--pri:#0f5c4d;--red:#c0392b;
+--usd:#166534;--usdb:#eaf5ec;--old:#92400e;--oldb:#fbf1dc;--new:#1e40af;--newb:#e8eefb}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2321;--tx:#e8ece9;--mut:#93a09b;--bd:#2c3835;--pri:#34b89b;--red:#ef7a6b;
+--usd:#6ee7a0;--usdb:#16291f;--old:#f6c26b;--oldb:#2b2413;--new:#8fb2ff;--newb:#17213a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:920px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tools{display:flex;gap:6px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,background .15s}
+button:hover{background:var(--bd)}button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cards{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.card label{display:block;color:var(--mut);font-size:.85rem}
+.card label small{opacity:.8}
+.rate{font-size:1.9rem;font-weight:700;width:100%;border:0;border-bottom:2px solid var(--bd);background:transparent;color:var(--pri);padding:2px 0;direction:ltr;text-align:right}
+.rate:focus{outline:0;border-color:var(--pri)}
+.eq{margin-top:6px;font-size:.88rem;color:var(--mut)}
+.stat{font-size:1.4rem;font-weight:700;margin-top:6px}
+.bad{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 10%,transparent)!important}
+.wrap{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th{padding:10px 8px;font-size:.88rem;text-align:center;white-space:nowrap}
+td{padding:6px 8px;border-top:1px solid var(--bd);text-align:center}
+th.u,td.u{background:var(--usdb);color:var(--usd)}th.o,td.o{background:var(--oldb);color:var(--old)}th.w,td.w{background:var(--newb);color:var(--new)}
+td.c{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{width:100%;border:1px solid transparent;background:transparent;color:inherit;border-radius:8px;padding:7px 8px;font:inherit;transition:border-color .15s,background .15s}
+td input:hover{border-color:var(--bd)}td input:focus{border-color:var(--pri);background:var(--card);outline:0}
+td input[type=number]{direction:ltr;text-align:center;font-weight:600}
+td.n{white-space:nowrap;color:var(--mut);width:70px}
+.h{cursor:grab;touch-action:none;display:inline-flex;vertical-align:middle;padding:6px;margin-inline-end:2px;border-radius:6px}.h:hover{background:var(--bd)}
+tr.drag{background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);position:relative}tr.drag .h{cursor:grabbing}
+.del{border:0;background:transparent;color:var(--red);padding:7px}.del:hover{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.add{width:100%;justify-content:center;margin-top:12px;padding:12px;background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+.add:hover{background:var(--pri);filter:brightness(1.1)}
+#t{position:fixed;inset-inline:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:90vw;background:#1d2a26;color:#fff;padding:10px 18px;border-radius:12px;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none}
+#t.show{opacity:1;transform:none}#t.err{background:var(--red)}
+@media(max-width:600px){.cards{grid-template-columns:1fr 1fr}.cards .card:first-child{grid-column:1/-1}.tools span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>قائمة الأسعار
+    <span class="tools">
+      <button id="exp" title="تصدير نسخة احتياطية"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg><span>تصدير</span></button>
+      <button id="imp" title="استيراد نسخة احتياطية"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3"/></svg><span>استيراد</span></button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </span>
+  </h1>
+
+  <section class="cards">
+    <div class="card">
+      <label for="rate">سعر الصرف <small>(Exchange Rate: USD to SYP)</small></label>
+      <input class="rate" id="rate" type="number" min="0" step="any" inputmode="decimal">
+      <div class="eq" id="eq"></div>
+    </div>
+    <div class="card"><label>عدد المواد</label><div class="stat" id="cnt"></div></div>
+    <div class="card"><label>مجموع الأسعار ($)</label><div class="stat" id="sum"></div></div>
+  </section>
+
+  <div class="wrap">
+    <table>
+      <thead><tr><th>#</th><th>اسم المادة</th><th class="u">السعر بالدولار ($)</th><th class="o">الليرة القديمة</th><th class="w">الليرة الجديدة</th><th>إجراءات</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>لا توجد مواد بعد. اضغط «إضافة مادة» للبدء.</div>
+  </div>
+  <button class="add" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>إضافة مادة</button>
+</main>
+<div id="t" role="status" aria-live="polite"></div>
+
+<script>
+const KEY = 'syp-price-list-v1';
+const $ = s => document.querySelector(s);
+const tb = $('#tb'), rateEl = $('#rate');
+const ICON = {
+  grip: '<svg viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmt = n => Number.isFinite(n) ? (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
+const isItem = i => i && typeof i.name === 'string' && typeof i.usd === 'number' && Number.isFinite(i.usd) && i.usd >= 0;
+const isData = d => d && typeof d.rate === 'number' && d.rate > 0 && Array.isArray(d.items) && d.items.every(isItem);
+
+let S = load();
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (isData(d)) return d; } catch (e) {}
+  return { rate: 12000, items: [
+    { id: uid(), name: 'مادة رقم 1', usd: 10 }, { id: uid(), name: 'مادة رقم 2', usd: 25 }, { id: uid(), name: 'مادة رقم 3', usd: 5 }] };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('تعذّر حفظ البيانات على الجهاز. صدّر نسخة احتياطية.', true); }
+}
+let tt;
+function toast(msg, err) {
+  const t = $('#t'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(tt); tt = setTimeout(() => t.className = '', 2400);
+}
+
+// Prices are never stored in SYP: always derived from USD x rate.
+const old = usd => usd * S.rate, neu = usd => old(usd) / 100;
+
+function rowEl(it) {
+  const tr = document.createElement('tr'); tr.dataset.id = it.id;
+  tr.innerHTML = `<td class="n"><span class="h" title="اسحب لإعادة الترتيب">${ICON.grip}</span><b></b></td>
+    <td><input class="nm" placeholder="اسم المادة" aria-label="اسم المادة"></td>
+    <td class="u"><input class="pr" type="number" min="0" step="any" inputmode="decimal" aria-label="السعر بالدولار"></td>
+    <td class="o c"></td><td class="w c"></td>
+    <td><button class="del" title="حذف" aria-label="حذف">${ICON.trash}</button></td>`;
+  tr.querySelector('.nm').value = it.name;
+  tr.querySelector('.pr').value = it.usd;
+  return tr;
+}
+function render() {
+  tb.replaceChildren(...S.items.map(rowEl));
+  rateEl.value = S.rate; calc();
+}
+function calc() {
+  [...tb.children].forEach((tr, i) => {
+    const it = S.items.find(x => x.id === tr.dataset.id);
+    tr.querySelector('b').textContent = i + 1;
+    tr.querySelector('.o').textContent = fmt(old(it.usd));
+    tr.querySelector('.w').textContent = fmt(neu(it.usd));
+  });
+  $('#eq').textContent = `1$ = ${fmt(S.rate)} قديمة = ${fmt(S.rate / 100)} جديدة`;
+  $('#cnt').textContent = S.items.length;
+  $('#sum').textContent = fmt(S.items.reduce((a, i) => a + i.usd, 0));
+  $('#empty').hidden = S.items.length > 0;
+}
+const itemOf = el => S.items.find(x => x.id === el.closest('tr').dataset.id);
+
+// Exchange rate: must be > 0
+rateEl.addEventListener('input', () => {
+  const v = rateEl.valueAsNumber;
+  if (v > 0 && Number.isFinite(v)) { rateEl.classList.remove('bad'); S.rate = v; calc(); save(); }
+  else rateEl.classList.add('bad');
+});
+rateEl.addEventListener('change', () => {
+  if (rateEl.classList.contains('bad')) { rateEl.value = S.rate; rateEl.classList.remove('bad'); toast('سعر الصرف يجب أن يكون أكبر من صفر', true); }
+  else toast('تم تحديث سعر الصرف');
+});
+
+// Item edits
+tb.addEventListener('input', e => {
+  const el = e.target, it = itemOf(el);
+  if (el.classList.contains('nm')) {
+    it.name = el.value; el.classList.toggle('bad', !el.value.trim()); save();
+  } else if (el.classList.contains('pr')) {
+    const v = el.valueAsNumber;
+    if (el.value !== '' && Number.isFinite(v) && v >= 0) { el.classList.remove('bad'); it.usd = v; calc(); save(); }
+    else el.classList.add('bad');
+  }
+});
+tb.addEventListener('change', e => {
+  const el = e.target, it = itemOf(el);
+  if (el.classList.contains('nm')) {
+    if (!el.value.trim()) toast('اسم المادة مطلوب', true); else toast('تم تعديل المادة');
+  } else if (el.classList.contains('pr')) {
+    if (el.classList.contains('bad')) { el.value = it.usd; el.classList.remove('bad'); toast('السعر يجب أن يكون رقماً غير سالب', true); }
+    else toast('تم تعديل المادة');
+  }
+});
+
+// Delete with confirmation
+tb.addEventListener('click', e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  const it = itemOf(b);
+  if (!confirm(`حذف «${it.name || 'مادة بدون اسم'}»؟`)) return;
+  S.items = S.items.filter(x => x !== it);
+  b.closest('tr').remove(); calc(); save(); toast('تم حذف المادة');
+});
+
+// Add
+$('#add').addEventListener('click', () => {
+  const it = { id: uid(), name: '', usd: 0 };
+  S.items.push(it); const tr = rowEl(it); tb.append(tr); calc(); save();
+  tr.querySelector('.nm').focus(); tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  toast('تمت إضافة مادة جديدة');
+});
+
+// Drag & drop reorder (mouse + touch) via the row handle
+tb.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.h'); if (!h) return;
+  e.preventDefault();
+  const tr = h.closest('tr'); tr.classList.add('drag'); h.setPointerCapture(e.pointerId);
+  const move = ev => {
+    for (const r of tb.children) {
+      if (r === tr) continue;
+      const b = r.getBoundingClientRect();
+      if (ev.clientY > b.top && ev.clientY < b.bottom) { tb.insertBefore(tr, ev.clientY < b.top + b.height / 2 ? r : r.nextSibling); break; }
+    }
+  };
+  const up = () => {
+    h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+    tr.classList.remove('drag');
+    S.items = [...tb.children].map(r => S.items.find(x => x.id === r.dataset.id));
+    calc(); save(); toast('تمت إعادة الترتيب');
+  };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
+
+// Backup: export / import JSON
+$('#exp').addEventListener('click', () => {
+  const data = { rate: S.rate, items: S.items.map(({ name, usd }) => ({ name, usd })) };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = `price-list-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href); toast('تم تصدير النسخة الاحتياطية');
+});
+$('#imp').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!isData(d)) throw 0;
+    if (!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟')) return;
+    S = { rate: d.rate, items: d.items.map(i => ({ id: uid(), name: i.name, usd: i.usd })) };
+    render(); save(); toast('تم استيراد البيانات');
+  } catch (_) { toast('ملف غير صالح. لم يتم تغيير أي بيانات.', true); }
+});
+
+render();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
