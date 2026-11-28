@@ -16,41 +16,72 @@
 --usd:#6ee7a0;--usdb:#16291f;--old:#f6c26b;--oldb:#2b2413;--new:#8fb2ff;--newb:#17213a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-main{max-width:920px;margin:0 auto;padding:16px}
+main{max-width:920px;min-width:0;margin:0 auto;padding:16px}
 h1{font-size:1.3rem;margin:4px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tools{display:flex;gap:6px}
 button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,background .15s}
 button:hover{background:var(--bd)}button:active{transform:scale(.96)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .cards{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;min-width:0}
 .card label{display:block;color:var(--mut);font-size:.85rem}
 .card label small{opacity:.8}
 .rate{font-size:1.9rem;font-weight:700;width:100%;border:0;border-bottom:2px solid var(--bd);background:transparent;color:var(--pri);padding:2px 0;direction:ltr;text-align:right}
 .rate:focus{outline:0;border-color:var(--pri)}
 .eq{margin-top:6px;font-size:.88rem;color:var(--mut)}
-.stat{font-size:1.4rem;font-weight:700;margin-top:6px}
+.stat{font-size:1.4rem;font-weight:700;margin-top:6px;overflow-wrap:anywhere}
 .bad{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 10%,transparent)!important}
-.wrap{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:600px}
-th{padding:10px 8px;font-size:.88rem;text-align:center;white-space:nowrap}
-td{padding:6px 8px;border-top:1px solid var(--bd);text-align:center}
+
+/* الجدول: يتوزع على عرض الجهاز بدون تمرير أفقي */
+.wrap{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{padding:10px 4px;font-size:.82rem;line-height:1.3;text-align:center}
+th.i{width:11%}th.u{width:19%}th.o{width:20%}th.w{width:20%}
+td{padding:6px 4px;border-top:1px solid var(--bd);text-align:center;min-width:0}
 th.u,td.u{background:var(--usdb);color:var(--usd)}th.o,td.o{background:var(--oldb);color:var(--old)}th.w,td.w{background:var(--newb);color:var(--new)}
-td.c{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-td input{width:100%;border:1px solid transparent;background:transparent;color:inherit;border-radius:8px;padding:7px 8px;font:inherit;transition:border-color .15s,background .15s}
+td.c{font-weight:600;font-variant-numeric:tabular-nums;font-size:.9rem;overflow-wrap:anywhere}
+td input{width:100%;min-width:0;border:1px solid transparent;background:transparent;color:inherit;border-radius:8px;padding:7px 4px;font:inherit;transition:border-color .15s,background .15s}
 td input:hover{border-color:var(--bd)}td input:focus{border-color:var(--pri);background:var(--card);outline:0}
+td input.nm{text-align:start}
 td input[type=number]{direction:ltr;text-align:center;font-weight:600}
-td.n{white-space:nowrap;color:var(--mut);width:70px}
-.h{cursor:grab;touch-action:none;display:inline-flex;vertical-align:middle;padding:6px;margin-inline-end:2px;border-radius:6px}.h:hover{background:var(--bd)}
-tr.drag{background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);position:relative}tr.drag .h{cursor:grabbing}
-.del{border:0;background:transparent;color:var(--red);padding:7px}.del:hover{background:color-mix(in srgb,var(--red) 14%,transparent)}
+
+/* رقم الترتيب القابل للتعديل */
+td.n{padding-inline:3px}
+td input.ix{border-color:var(--bd);background:var(--bg);color:var(--mut);padding:7px 0}
+td input.ix:focus{color:var(--tx)}
+td input.ck{display:none;width:20px;height:20px;padding:0;margin:0;accent-color:var(--red);cursor:pointer}
+
+/* وضع الحذف */
+.dm td input.ck{display:inline-block}
+.dm td input.ix{display:none}
+.dm td input:not(.ck){pointer-events:none}
+.dm tbody tr{cursor:pointer;-webkit-user-select:none;user-select:none}
+tr.sel td{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--red) 16%,transparent)}
+tr.moved td{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--pri) 18%,transparent)}
+
 .empty{padding:28px;text-align:center;color:var(--mut)}
-.add{width:100%;justify-content:center;margin-top:12px;padding:12px;background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+.bar{display:flex;gap:10px;margin-top:12px}
+.bar[hidden]{display:none}
+.bar button{flex:1;justify-content:center;padding:12px;font-weight:600}
+.add{background:var(--pri);color:#fff;border-color:var(--pri)}
 .add:hover{background:var(--pri);filter:brightness(1.1)}
+.rm{color:var(--red);border-color:var(--red)}
+.dodel{background:var(--red);color:#fff;border-color:var(--red)}
+.dodel:hover{background:var(--red);filter:brightness(1.1)}
+.dodel:disabled{opacity:.5;cursor:not-allowed;filter:none}
 #t{position:fixed;inset-inline:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:90vw;background:#1d2a26;color:#fff;padding:10px 18px;border-radius:12px;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none}
 #t.show{opacity:1;transform:none}#t.err{background:var(--red)}
-@media(max-width:600px){.cards{grid-template-columns:1fr 1fr}.cards .card:first-child{grid-column:1/-1}.tools span{display:none}}
+@media(max-width:600px){
+  main{padding:10px}
+  .cards{grid-template-columns:1fr 1fr}.cards .card:first-child{grid-column:1/-1}.tools span{display:none}
+  th{font-size:.74rem;padding:8px 2px}
+  td{padding:5px 2px}
+  td.c{font-size:.8rem}
+  td input{padding:7px 3px;font-size:.9rem}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -75,30 +106,35 @@ tr.drag{background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);position:relat
   </section>
 
   <div class="wrap">
-    <table>
-      <thead><tr><th>#</th><th>اسم المادة</th><th class="u">السعر بالدولار ($)</th><th class="o">الليرة القديمة</th><th class="w">الليرة الجديدة</th><th>إجراءات</th></tr></thead>
+    <table id="tbl">
+      <thead><tr><th class="i">#</th><th>اسم المادة</th><th class="u">السعر ($)</th><th class="o">الليرة القديمة</th><th class="w">الليرة الجديدة</th></tr></thead>
       <tbody id="tb"></tbody>
     </table>
     <div class="empty" id="empty" hidden>لا توجد مواد بعد. اضغط «إضافة مادة» للبدء.</div>
   </div>
-  <button class="add" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>إضافة مادة</button>
+
+  <div class="bar" id="bar">
+    <button class="add" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>إضافة مادة</button>
+    <button class="rm" id="rm"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>حذف مواد</button>
+  </div>
+  <div class="bar" id="bar2" hidden>
+    <button class="dodel" id="dodel" disabled><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span id="dotxt">حذف المحدد (0)</span></button>
+    <button id="cancel">إلغاء</button>
+  </div>
 </main>
 <div id="t" role="status" aria-live="polite"></div>
 
 <script>
 const KEY = 'syp-price-list-v1';
 const $ = s => document.querySelector(s);
-const tb = $('#tb'), rateEl = $('#rate');
-const ICON = {
-  grip: '<svg viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></svg>',
-  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
-};
+const tb = $('#tb'), tbl = $('#tbl'), rateEl = $('#rate');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmt = n => Number.isFinite(n) ? (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
 const isItem = i => i && typeof i.name === 'string' && typeof i.usd === 'number' && Number.isFinite(i.usd) && i.usd >= 0;
 const isData = d => d && typeof d.rate === 'number' && d.rate > 0 && Array.isArray(d.items) && d.items.every(isItem);
 
 let S = load();
+let delMode = false;
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (isData(d)) return d; } catch (e) {}
   return { rate: 12000, items: [
@@ -119,23 +155,27 @@ const old = usd => usd * S.rate, neu = usd => old(usd) / 100;
 
 function rowEl(it) {
   const tr = document.createElement('tr'); tr.dataset.id = it.id;
-  tr.innerHTML = `<td class="n"><span class="h" title="اسحب لإعادة الترتيب">${ICON.grip}</span><b></b></td>
+  tr.innerHTML = `<td class="n">
+      <input class="ix" type="number" min="1" step="1" inputmode="numeric" aria-label="رقم الترتيب: عدّله لنقل المادة إلى مكان آخر">
+      <input class="ck" type="checkbox" aria-label="تحديد للحذف">
+    </td>
     <td><input class="nm" placeholder="اسم المادة" aria-label="اسم المادة"></td>
     <td class="u"><input class="pr" type="number" min="0" step="any" inputmode="decimal" aria-label="السعر بالدولار"></td>
-    <td class="o c"></td><td class="w c"></td>
-    <td><button class="del" title="حذف" aria-label="حذف">${ICON.trash}</button></td>`;
+    <td class="o c"></td><td class="w c"></td>`;
   tr.querySelector('.nm').value = it.name;
   tr.querySelector('.pr').value = it.usd;
   return tr;
 }
 function render() {
   tb.replaceChildren(...S.items.map(rowEl));
-  rateEl.value = S.rate; calc();
+  rateEl.value = S.rate; calc(); updDel();
 }
 function calc() {
   [...tb.children].forEach((tr, i) => {
     const it = S.items.find(x => x.id === tr.dataset.id);
-    tr.querySelector('b').textContent = i + 1;
+    const ix = tr.querySelector('.ix');
+    ix.max = S.items.length;
+    if (document.activeElement !== ix) ix.value = i + 1;
     tr.querySelector('.o').textContent = fmt(old(it.usd));
     tr.querySelector('.w').textContent = fmt(neu(it.usd));
   });
@@ -170,6 +210,7 @@ tb.addEventListener('input', e => {
 });
 tb.addEventListener('change', e => {
   const el = e.target, it = itemOf(el);
+  if (el.classList.contains('ix')) { moveRow(el); return; }
   if (el.classList.contains('nm')) {
     if (!el.value.trim()) toast('اسم المادة مطلوب', true); else toast('تم تعديل المادة');
   } else if (el.classList.contains('pr')) {
@@ -178,13 +219,59 @@ tb.addEventListener('change', e => {
   }
 });
 
-// Delete with confirmation
+// Editable row number: type a new position -> the row moves there, the rest renumber
+function moveRow(el) {
+  const tr = el.closest('tr'), from = [...tb.children].indexOf(tr);
+  let to = Math.round(el.valueAsNumber);
+  if (!Number.isFinite(to) || to < 1) {
+    el.value = from + 1; toast(`أدخل رقماً من 1 إلى ${S.items.length}`, true); return;
+  }
+  to = Math.min(to, S.items.length) - 1;
+  if (to === from) { el.value = from + 1; return; }
+  const [it] = S.items.splice(from, 1); S.items.splice(to, 0, it);
+  tr.remove(); tb.insertBefore(tr, tb.children[to] || null);
+  calc(); save();
+  tr.classList.add('moved'); tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  setTimeout(() => tr.classList.remove('moved'), 1200);
+  toast(`نُقلت المادة إلى الموضع ${to + 1}`);
+}
+tb.addEventListener('focusin', e => { if (e.target.classList.contains('ix')) e.target.select(); });
+tb.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ix')) e.target.blur(); });
+
+// Delete mode: press "حذف مواد" -> tick items -> delete selected
+function updDel() {
+  const n = tb.querySelectorAll('.ck:checked').length;
+  $('#dotxt').textContent = `حذف المحدد (${n})`;
+  $('#dodel').disabled = n === 0;
+}
+function enterDel() {
+  if (!S.items.length) { toast('لا توجد مواد للحذف', true); return; }
+  delMode = true; tbl.classList.add('dm');
+  $('#bar').hidden = true; $('#bar2').hidden = false;
+  updDel(); toast('اضغط على المواد التي تريد حذفها');
+}
+function exitDel() {
+  delMode = false; tbl.classList.remove('dm');
+  tb.querySelectorAll('tr.sel').forEach(r => r.classList.remove('sel'));
+  tb.querySelectorAll('.ck').forEach(c => c.checked = false);
+  $('#bar').hidden = false; $('#bar2').hidden = true; updDel();
+}
 tb.addEventListener('click', e => {
-  const b = e.target.closest('.del'); if (!b) return;
-  const it = itemOf(b);
-  if (!confirm(`حذف «${it.name || 'مادة بدون اسم'}»؟`)) return;
-  S.items = S.items.filter(x => x !== it);
-  b.closest('tr').remove(); calc(); save(); toast('تم حذف المادة');
+  if (!delMode) return;
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const ck = tr.querySelector('.ck');
+  if (e.target !== ck) ck.checked = !ck.checked;
+  tr.classList.toggle('sel', ck.checked);
+  updDel();
+});
+$('#rm').addEventListener('click', enterDel);
+$('#cancel').addEventListener('click', exitDel);
+$('#dodel').addEventListener('click', () => {
+  const ids = new Set([...tb.querySelectorAll('tr.sel')].map(r => r.dataset.id));
+  if (!ids.size) return;
+  if (!confirm(ids.size === 1 ? 'حذف المادة المحددة؟' : `حذف ${ids.size} مواد محددة؟`)) return;
+  S.items = S.items.filter(x => !ids.has(x.id));
+  exitDel(); render(); save(); toast('تم حذف المواد');
 });
 
 // Add
@@ -193,27 +280,6 @@ $('#add').addEventListener('click', () => {
   S.items.push(it); const tr = rowEl(it); tb.append(tr); calc(); save();
   tr.querySelector('.nm').focus(); tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
   toast('تمت إضافة مادة جديدة');
-});
-
-// Drag & drop reorder (mouse + touch) via the row handle
-tb.addEventListener('pointerdown', e => {
-  const h = e.target.closest('.h'); if (!h) return;
-  e.preventDefault();
-  const tr = h.closest('tr'); tr.classList.add('drag'); h.setPointerCapture(e.pointerId);
-  const move = ev => {
-    for (const r of tb.children) {
-      if (r === tr) continue;
-      const b = r.getBoundingClientRect();
-      if (ev.clientY > b.top && ev.clientY < b.bottom) { tb.insertBefore(tr, ev.clientY < b.top + b.height / 2 ? r : r.nextSibling); break; }
-    }
-  };
-  const up = () => {
-    h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
-    tr.classList.remove('drag');
-    S.items = [...tb.children].map(r => S.items.find(x => x.id === r.dataset.id));
-    calc(); save(); toast('تمت إعادة الترتيب');
-  };
-  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
 });
 
 // Backup: export / import JSON
@@ -232,7 +298,7 @@ $('#file').addEventListener('change', async e => {
     if (!isData(d)) throw 0;
     if (!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟')) return;
     S = { rate: d.rate, items: d.items.map(i => ({ id: uid(), name: i.name, usd: i.usd })) };
-    render(); save(); toast('تم استيراد البيانات');
+    exitDel(); render(); save(); toast('تم استيراد البيانات');
   } catch (_) { toast('ملف غير صالح. لم يتم تغيير أي بيانات.', true); }
 });
 
