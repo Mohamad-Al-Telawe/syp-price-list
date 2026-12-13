@@ -83,15 +83,32 @@ tr.moved td{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--pri) 18%,transp
   td input{padding:7px 3px;font-size:.9rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+nav{display:flex;gap:4px;margin-bottom:18px}
+nav button{flex:1;justify-content:center;padding:10px 2px;font-size:.91rem}
+nav [aria-current],.primary{background:var(--pri);color:var(--card)}
+h1{flex-wrap:wrap;gap:8px}
+td{overflow-wrap:anywhere}
+.edit{border:none;padding:5px 0;background:transparent;color:var(--pri);text-decoration:underline;overflow-wrap:anywhere;display:block;width:100%}
+dialog{width:min(540px,96%);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:16px}
+dialog::backdrop{background:#11292288}
+form,form label,#lines{display:grid;gap:10px;min-width:0}
+form input,select{width:100%;min-width:0;border:1px solid var(--bd);background:var(--bg);color:inherit;border-radius:8px;padding:9px;font:inherit}
+.line{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:10px}
+.line select{grid-column:1/3}
+.line output{grid-column:2/4;color:var(--pri);overflow-wrap:anywhere}
+.actions{display:flex;gap:8px}
+form h2{margin:0}
 </style>
 </head>
 <body>
-<main>
-  <h1>قائمة الأسعار
+<main inert>
+<nav><button data-page="home">الرئيسية</button><button data-page="raw">المواد الخام</button><button data-page="products">مواد المبيع</button></nav>
+  <h1><span id="heading">قائمة الأسعار</span>
     <span class="tools">
       <button id="exp" title="تصدير نسخة احتياطية"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg><span>تصدير</span></button>
       <button id="imp" title="استيراد نسخة احتياطية"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3"/></svg><span>استيراد</span></button>
-      <input type="file" id="file" accept="application/json,.json" hidden>
+      <button id="reset">تصفير</button><input type="file" id="file" accept="application/json,.json" hidden>
     </span>
   </h1>
 
@@ -107,7 +124,7 @@ tr.moved td{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--pri) 18%,transp
 
   <div class="wrap">
     <table id="tbl">
-      <thead><tr><th class="i">#</th><th>اسم المادة</th><th class="u">السعر ($)</th><th class="o">الليرة القديمة</th><th class="w">الليرة الجديدة</th></tr></thead>
+      <thead></thead>
       <tbody id="tb"></tbody>
     </table>
     <div class="empty" id="empty" hidden>لا توجد مواد بعد. اضغط «إضافة مادة» للبدء.</div>
@@ -124,186 +141,24 @@ tr.moved td{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--pri) 18%,transp
 </main>
 <div id="t" role="status" aria-live="polite"></div>
 
-<script>
-const KEY = 'syp-price-list-v1';
-const $ = s => document.querySelector(s);
-const tb = $('#tb'), tbl = $('#tbl'), rateEl = $('#rate');
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fmt = n => Number.isFinite(n) ? (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—';
-const isItem = i => i && typeof i.name === 'string' && typeof i.usd === 'number' && Number.isFinite(i.usd) && i.usd >= 0;
-const isData = d => d && typeof d.rate === 'number' && d.rate > 0 && Array.isArray(d.items) && d.items.every(isItem);
-
-let S = load();
-let delMode = false;
-function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (isData(d)) return d; } catch (e) {}
-  return { rate: 12000, items: [
-    { id: uid(), name: 'مادة رقم 1', usd: 10 }, { id: uid(), name: 'مادة رقم 2', usd: 25 }, { id: uid(), name: 'مادة رقم 3', usd: 5 }] };
-}
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { toast('تعذّر حفظ البيانات على الجهاز. صدّر نسخة احتياطية.', true); }
-}
-let tt;
-function toast(msg, err) {
-  const t = $('#t'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
-  clearTimeout(tt); tt = setTimeout(() => t.className = '', 2400);
-}
-
-// Prices are never stored in SYP: always derived from USD x rate.
-const old = usd => usd * S.rate, neu = usd => old(usd) / 100;
-
-function rowEl(it) {
-  const tr = document.createElement('tr'); tr.dataset.id = it.id;
-  tr.innerHTML = `<td class="n">
-      <input class="ix" type="number" min="1" step="1" inputmode="numeric" aria-label="رقم الترتيب: عدّله لنقل المادة إلى مكان آخر">
-      <input class="ck" type="checkbox" aria-label="تحديد للحذف">
-    </td>
-    <td><input class="nm" placeholder="اسم المادة" aria-label="اسم المادة"></td>
-    <td class="u"><input class="pr" type="number" min="0" step="any" inputmode="decimal" aria-label="السعر بالدولار"></td>
-    <td class="o c"></td><td class="w c"></td>`;
-  tr.querySelector('.nm').value = it.name;
-  tr.querySelector('.pr').value = it.usd;
-  return tr;
-}
-function render() {
-  tb.replaceChildren(...S.items.map(rowEl));
-  rateEl.value = S.rate; calc(); updDel();
-}
-function calc() {
-  [...tb.children].forEach((tr, i) => {
-    const it = S.items.find(x => x.id === tr.dataset.id);
-    const ix = tr.querySelector('.ix');
-    ix.max = S.items.length;
-    if (document.activeElement !== ix) ix.value = i + 1;
-    tr.querySelector('.o').textContent = fmt(old(it.usd));
-    tr.querySelector('.w').textContent = fmt(neu(it.usd));
-  });
-  $('#eq').textContent = `1$ = ${fmt(S.rate)} قديمة = ${fmt(S.rate / 100)} جديدة`;
-  $('#cnt').textContent = S.items.length;
-  $('#sum').textContent = fmt(S.items.reduce((a, i) => a + i.usd, 0));
-  $('#empty').hidden = S.items.length > 0;
-}
-const itemOf = el => S.items.find(x => x.id === el.closest('tr').dataset.id);
-
-// Exchange rate: must be > 0
-rateEl.addEventListener('input', () => {
-  const v = rateEl.valueAsNumber;
-  if (v > 0 && Number.isFinite(v)) { rateEl.classList.remove('bad'); S.rate = v; calc(); save(); }
-  else rateEl.classList.add('bad');
-});
-rateEl.addEventListener('change', () => {
-  if (rateEl.classList.contains('bad')) { rateEl.value = S.rate; rateEl.classList.remove('bad'); toast('سعر الصرف يجب أن يكون أكبر من صفر', true); }
-  else toast('تم تحديث سعر الصرف');
-});
-
-// Item edits
-tb.addEventListener('input', e => {
-  const el = e.target, it = itemOf(el);
-  if (el.classList.contains('nm')) {
-    it.name = el.value; el.classList.toggle('bad', !el.value.trim()); save();
-  } else if (el.classList.contains('pr')) {
-    const v = el.valueAsNumber;
-    if (el.value !== '' && Number.isFinite(v) && v >= 0) { el.classList.remove('bad'); it.usd = v; calc(); save(); }
-    else el.classList.add('bad');
-  }
-});
-tb.addEventListener('change', e => {
-  const el = e.target, it = itemOf(el);
-  if (el.classList.contains('ix')) { moveRow(el); return; }
-  if (el.classList.contains('nm')) {
-    if (!el.value.trim()) toast('اسم المادة مطلوب', true); else toast('تم تعديل المادة');
-  } else if (el.classList.contains('pr')) {
-    if (el.classList.contains('bad')) { el.value = it.usd; el.classList.remove('bad'); toast('السعر يجب أن يكون رقماً غير سالب', true); }
-    else toast('تم تعديل المادة');
-  }
-});
-
-// Editable row number: type a new position -> the row moves there, the rest renumber
-function moveRow(el) {
-  const tr = el.closest('tr'), from = [...tb.children].indexOf(tr);
-  let to = Math.round(el.valueAsNumber);
-  if (!Number.isFinite(to) || to < 1) {
-    el.value = from + 1; toast(`أدخل رقماً من 1 إلى ${S.items.length}`, true); return;
-  }
-  to = Math.min(to, S.items.length) - 1;
-  if (to === from) { el.value = from + 1; return; }
-  const [it] = S.items.splice(from, 1); S.items.splice(to, 0, it);
-  tr.remove(); tb.insertBefore(tr, tb.children[to] || null);
-  calc(); save();
-  tr.classList.add('moved'); tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  setTimeout(() => tr.classList.remove('moved'), 1200);
-  toast(`نُقلت المادة إلى الموضع ${to + 1}`);
-}
-tb.addEventListener('focusin', e => { if (e.target.classList.contains('ix')) e.target.select(); });
-tb.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ix')) e.target.blur(); });
-
-// Delete mode: press "حذف مواد" -> tick items -> delete selected
-function updDel() {
-  const n = tb.querySelectorAll('.ck:checked').length;
-  $('#dotxt').textContent = `حذف المحدد (${n})`;
-  $('#dodel').disabled = n === 0;
-}
-function enterDel() {
-  if (!S.items.length) { toast('لا توجد مواد للحذف', true); return; }
-  delMode = true; tbl.classList.add('dm');
-  $('#bar').hidden = true; $('#bar2').hidden = false;
-  updDel(); toast('اضغط على المواد التي تريد حذفها');
-}
-function exitDel() {
-  delMode = false; tbl.classList.remove('dm');
-  tb.querySelectorAll('tr.sel').forEach(r => r.classList.remove('sel'));
-  tb.querySelectorAll('.ck').forEach(c => c.checked = false);
-  $('#bar').hidden = false; $('#bar2').hidden = true; updDel();
-}
-tb.addEventListener('click', e => {
-  if (!delMode) return;
-  const tr = e.target.closest('tr'); if (!tr) return;
-  const ck = tr.querySelector('.ck');
-  if (e.target !== ck) ck.checked = !ck.checked;
-  tr.classList.toggle('sel', ck.checked);
-  updDel();
-});
-$('#rm').addEventListener('click', enterDel);
-$('#cancel').addEventListener('click', exitDel);
-$('#dodel').addEventListener('click', () => {
-  const ids = new Set([...tb.querySelectorAll('tr.sel')].map(r => r.dataset.id));
-  if (!ids.size) return;
-  if (!confirm(ids.size === 1 ? 'حذف المادة المحددة؟' : `حذف ${ids.size} مواد محددة؟`)) return;
-  S.items = S.items.filter(x => !ids.has(x.id));
-  exitDel(); render(); save(); toast('تم حذف المواد');
-});
-
-// Add
-$('#add').addEventListener('click', () => {
-  const it = { id: uid(), name: '', usd: 0 };
-  S.items.push(it); const tr = rowEl(it); tb.append(tr); calc(); save();
-  tr.querySelector('.nm').focus(); tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  toast('تمت إضافة مادة جديدة');
-});
-
-// Backup: export / import JSON
-$('#exp').addEventListener('click', () => {
-  const data = { rate: S.rate, items: S.items.map(({ name, usd }) => ({ name, usd })) };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  a.download = `price-list-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click(); URL.revokeObjectURL(a.href); toast('تم تصدير النسخة الاحتياطية');
-});
-$('#imp').addEventListener('click', () => $('#file').click());
-$('#file').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    if (!isData(d)) throw 0;
-    if (!confirm('سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟')) return;
-    S = { rate: d.rate, items: d.items.map(i => ({ id: uid(), name: i.name, usd: i.usd })) };
-    exitDel(); render(); save(); toast('تم استيراد البيانات');
-  } catch (_) { toast('ملف غير صالح. لم يتم تغيير أي بيانات.', true); }
-});
-
-render();
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-</script>
+<dialog id="editor">
+<form id="form">
+<h2 id="title"></h2>
+<label>اسم المادة<input id="name" required pattern=".*\S.*"></label>
+<fieldset id="rawFields">
+<label>وحدة القياس<input id="unit" required pattern=".*\S.*"></label>
+<label>الكمية التي يغطيها السعر<input id="base" type="number" step="any" min="0" required></label>
+<label>السعر بالدولار لهذه الكمية<input id="price" type="number" step="any" min="0" required></label>
+</fieldset>
+<section id="recipe">
+<strong>المكونات</strong>
+<div id="lines"></div>
+<button type="button" id="more">+ إضافة مكوّن</button>
+<p id="total" aria-live="polite"></p>
+</section>
+<div class="actions"><button class="primary">حفظ</button><button type="button" id="close">إلغاء</button></div>
+</form>
+</dialog>
+<script src="app.js"></script>
 </body>
 </html>

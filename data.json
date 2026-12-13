@@ -1,0 +1,12 @@
+{
+  "raw": [
+    {"id":"r1","name":"مادة رقم 1","unit":"Kg","base":1,"price":10},
+    {"id":"r2","name":"مادة رقم 2","unit":"Kg","base":1,"price":25},
+    {"id":"r3","name":"مادة رقم 3","unit":"Kg","base":1,"price":5}
+  ],
+  "products": [
+    {"id":"p1","name":"مادة رقم 1","lines":[{"rawId":"r1","qty":1}]},
+    {"id":"p2","name":"مادة رقم 2","lines":[{"rawId":"r2","qty":1}]},
+    {"id":"p3","name":"مادة رقم 3","lines":[{"rawId":"r3","qty":1}]}
+  ]
+}
